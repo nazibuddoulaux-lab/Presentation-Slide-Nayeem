@@ -13,6 +13,9 @@ npm run build     # static site in dist/ (host at a domain root, e.g. Vercel or 
 
 ## Using it
 
+- Every visit opens on the confidentiality (NDA) screen from Figma (node 106:146513). It counts 1 to 5, then shows
+  **Open the deck** (or press Enter).
+  The deck can't be moved until it is opened (`src/Gate.jsx`).
 - **↓ / Space / Page Down**: next slide · **↑ / Page Up**: previous · **Home / End**: first / last
   (slides move vertically; the scroll wheel works the same way)
 - **G** or **Esc** (or tap the counter): all slides, grouped by case study · **F**: full screen

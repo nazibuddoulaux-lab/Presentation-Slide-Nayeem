@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { animateText } from "./textMotion.js";
+import Gate from "./Gate.jsx";
 
 // Every slide is a 1920×1080 Figma frame rebuilt in code (src/slides/sNN.jsx). The deck scales the
 // whole frame to fit the screen, so layout, type and spacing stay exactly as designed at any size.
@@ -46,6 +47,7 @@ function useScale(ref) {
 export default function App() {
   const [current, setCurrent] = useState(fromHash);
   const [grid, setGrid] = useState(false);
+  const [locked, setLocked] = useState(true); // the NDA screen is up until "Open the deck" is pressed
   const [idle, setIdle] = useState(false);
   const viewport = useRef(null);
   const { scale, w, h } = useScale(viewport);
@@ -90,7 +92,7 @@ export default function App() {
   // Keyboard.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (locked || e.metaKey || e.ctrlKey || e.altKey) return;
       const k = e.key;
       if (grid && k === "Escape") return setGrid(false);
       if (["ArrowDown", "PageDown", " ", "Enter"].includes(k)) {
@@ -110,7 +112,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [current, go, grid]);
+  }, [current, go, grid, locked]);
 
   // Vertical navigation: swipe up / scroll down for the next slide, swipe down / scroll up for the previous one.
   const touch = useRef(null);
@@ -157,17 +159,18 @@ export default function App() {
   // Text on the slide that just came in animates in; the slide itself switches without a transition.
   useLayoutEffect(() => {
     const canvas = viewport.current?.querySelector(`.canvas[data-slide="${current}"]`);
-    if (!canvas) return;
+    if (!canvas || locked) return;
     const animations = animateText(canvas);
     return () => animations.forEach((a) => a.cancel());
-  }, [current]);
+  }, [current, locked]);
 
   // Keep the previous slide mounted for the transition, and the next ones warm so images are ready.
   const mounted = new Set([current - 1, current, current + 1, current + 2].filter((n) => n >= 1 && n <= TOTAL));
 
   return (
     <div className={`deck ${idle ? "is-idle" : ""}`}>
-      <div className="viewport" ref={viewport} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onWheel={onWheel}>
+      {locked && <Gate onOpen={() => setLocked(false)} />}
+      <div className="viewport" inert={locked ? "" : undefined} ref={viewport} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} onWheel={onWheel}>
         <div className="frame" style={{ width: w, height: h }}>
           {SLIDES.map((Slide, i) => {
             const n = i + 1;
@@ -191,7 +194,7 @@ export default function App() {
         </div>
       </div>
 
-      <nav className="controls" aria-label="Slide navigation">
+      <nav className="controls" aria-label="Slide navigation" inert={locked ? "" : undefined}>
         <button type="button" onClick={() => go(current - 1)} disabled={current === 1} aria-label="Previous slide">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg>
         </button>
