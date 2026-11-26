@@ -1,0 +1,83 @@
+/* Home Video is not on Google Fonts; it ships with the project. Everything else loads in index.html. */
+@font-face { font-family: "Home Video"; src: url("/fonts/HomeVideo-Regular.ttf") format("truetype"); font-weight: 400; font-display: block; }
+@font-face { font-family: "Home Video"; src: url("/fonts/HomeVideo-Bold.ttf") format("truetype"); font-weight: 700; font-display: block; }
+
+/* Reset matching what Figma's generated code assumes (Tailwind's preflight). */
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+html, body, #root { height: 100%; }
+html { line-height: 1.5; -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+body { background: #111; color: #fff; font-family: Inter, system-ui, sans-serif; overflow: hidden; overscroll-behavior: none; }
+img, svg { display: block; vertical-align: middle; }
+img { max-width: 100%; height: auto; }
+a { color: inherit; text-decoration: inherit; }
+button { font: inherit; color: inherit; background: none; cursor: pointer; }
+p { overflow-wrap: break-word; }
+
+/* ---------- Deck ---------- */
+.deck { position: fixed; inset: 0; display: flex; flex-direction: column; background: #111; user-select: none; -webkit-user-select: none; }
+.viewport { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); touch-action: pan-y pinch-zoom; }
+.frame { position: relative; overflow: hidden; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.45); background: #fff; }
+/* Slides switch instantly; only their text animates in (src/textMotion.js). */
+.slide { position: absolute; inset: 0; overflow: hidden; }
+.slide.is-current { visibility: visible; z-index: 2; }
+.slide.is-before, .slide.is-after { visibility: hidden; pointer-events: none; z-index: 1; }
+.canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; color: #000; font-optical-sizing: none; user-select: text; -webkit-user-select: text; }
+.canvas > * { width: 1920px; height: 1080px; }
+
+/* Same half-pixel text allowance as in scripts/figma-css.mjs, for text that fills its column. */
+.canvas p.w-full, .thumb-canvas p.w-full { width: calc(100% + 0.5px); }
+
+/* Links inside slides keep the design's look; they only react on hover/focus. */
+.canvas a { cursor: pointer; }
+.canvas a:focus-visible { outline: 3px solid #1c6eed; outline-offset: 6px; border-radius: 4px; }
+.slide-link { transition: color 0.15s ease; }
+.slide-link:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.slide-card > div:first-child { transition: background-color 0.2s ease; }
+.slide-card:hover > div:first-child { background-color: #ebebeb; }
+.slide-button { transition: background-color 0.2s ease, border-color 0.2s ease; }
+.canvas .slide-button:hover { background-color: #f4f4f4; border-color: #8f8f8f; text-decoration: none; }
+.canvas p a:hover, .canvas a.absolute:not(.slide-card):not(.slide-button):hover { text-decoration: underline; text-underline-offset: 6px; }
+
+/* ---------- Controls ---------- */
+.controls { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 10; display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(30, 30, 30, 0.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35); transition: opacity 0.3s ease; font-family: Inter, system-ui, sans-serif; }
+.controls button { height: 36px; min-width: 36px; border-radius: 999px; display: grid; place-items: center; transition: background-color 0.15s ease; }
+.controls button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.controls button:disabled { opacity: 0.3; cursor: default; }
+.controls svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.controls .count { padding: 0 12px; font-size: 14px; font-variant-numeric: tabular-nums; display: flex; gap: 6px; font-weight: 500; }
+.controls .sep { opacity: 0.45; }
+.progress { position: fixed; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, 0.08); z-index: 10; }
+.progress > div { height: 100%; background: #1c6eed; transition: width 0.35s ease; }
+.deck.is-idle .controls { opacity: 0; pointer-events: none; }
+.deck.is-idle .viewport { cursor: none; }
+.rotate-hint { display: none; }
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .viewport { padding: 12px 0 120px; }
+  .frame { box-shadow: none; }
+  .rotate-hint { display: block; position: fixed; left: 0; right: 0; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px); text-align: center; font: 500 13px/1.4 Inter, system-ui, sans-serif; color: rgba(255, 255, 255, 0.5); }
+  .deck.is-idle .controls { opacity: 1; pointer-events: auto; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .viewport { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .frame { box-shadow: none; }
+  .controls { bottom: 8px; }
+}
+@media print { .controls, .progress, .rotate-hint { display: none; } }
+
+/* ---------- Overview ---------- */
+.overview { position: fixed; inset: 0; z-index: 20; overflow-y: auto; background: rgba(12, 12, 12, 0.97); padding: 0 max(24px, env(safe-area-inset-right)) 48px max(24px, env(safe-area-inset-left)); font-family: Inter, system-ui, sans-serif; animation: fade 0.2s ease; }
+@keyframes fade { from { opacity: 0; } }
+.overview-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 20px 0 12px; background: linear-gradient(rgba(12, 12, 12, 1) 70%, rgba(12, 12, 12, 0)); }
+.overview-head p { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+.overview-head button { width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; }
+.overview-head button:hover { background: rgba(255, 255, 255, 0.1); }
+.overview-head svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.overview h2 { font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.55); margin: 20px 0 10px; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 42vw), 1fr)); gap: 14px; }
+.thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 6px; background: #fff; outline: 2px solid transparent; outline-offset: 2px; transition: outline-color 0.15s ease; }
+.thumb:hover { outline-color: rgba(255, 255, 255, 0.4); }
+.thumb.is-current { outline-color: #1c6eed; }
+.thumb-canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; color: #000; font-optical-sizing: none; }
+.thumb-canvas > * { width: 1920px; height: 1080px; }
+.thumb > span { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 11px; font-weight: 600; }
